@@ -172,7 +172,7 @@ export function DeliverPage() {
 
         <div className="panel-scroll" style={{ maxWidth: 660 }}>
           <div className="card" style={{ marginBottom: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10, marginBottom: 12 }}>
               <label style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>
                 {t('widthPx')}
                 <input type="number" className="st-input" value={settings.width} disabled={exporting} onChange={(e) => setSettings({ ...settings, presetName: 'Custom', width: Math.max(320, parseInt(e.target.value, 10) || 1280) })} style={{ marginTop: 4 }} />

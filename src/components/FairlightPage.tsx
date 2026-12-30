@@ -129,7 +129,7 @@ export function FairlightPage() {
                       background: tr.audio.muted ? 'var(--red)' : undefined,
                       color: tr.audio.muted ? '#fff' : undefined
                     }}
-                    onClick={(e) => { e.stopPropagation(); updateTrackAudio(tid, { muted: !tr.audio.muted }); }}
+                    onClick={(e) => { e.stopPropagation(); updateTrackAudio(tid, { muted: !tr.audio.muted }, true); }}
                   >
                     M
                   </button>
@@ -140,7 +140,7 @@ export function FairlightPage() {
                       background: tr.audio.solo ? 'var(--yellow)' : undefined,
                       color: tr.audio.solo ? '#111' : undefined
                     }}
-                    onClick={(e) => { e.stopPropagation(); updateTrackAudio(tid, { solo: !tr.audio.solo }); }}
+                    onClick={(e) => { e.stopPropagation(); updateTrackAudio(tid, { solo: !tr.audio.solo }, true); }}
                   >
                     S
                   </button>
@@ -156,6 +156,7 @@ export function FairlightPage() {
                       max={12}
                       step={0.5}
                       value={tr.audio.volumeDb}
+                      onPointerDown={() => useEditorStore.getState().pushHistory()}
                       onChange={(e) => updateTrackAudio(tid, { volumeDb: parseFloat(e.target.value) })}
                     />
                   </div>
@@ -231,7 +232,7 @@ export function FairlightPage() {
                 <EqCurveSvg eq={activeTrack.audio.eq} highPassHz={activeTrack.audio.highPassHz} />
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', margin: '8px 0 10px' }}>
                   {EQ_PRESETS.map((p) => (
-                    <button key={p.label} className="btn btn-sm" onClick={() => updateTrackAudio(activeTrackId, { eq: { ...p.eq } })}>
+                    <button key={p.label} className="btn btn-sm" onClick={() => updateTrackAudio(activeTrackId, { eq: { ...p.eq } }, true)}>
                       {p.label}
                     </button>
                   ))}
@@ -246,7 +247,7 @@ export function FairlightPage() {
                 <div className="ctrl-section-title"><span>Динамика и громкость</span></div>
                 <div className="pill-group" style={{ marginBottom: 8 }}>
                   {([0, 80, 120] as const).map((hz) => (
-                    <button key={hz} className={`pill-btn ${activeTrack.audio.highPassHz === hz ? 'active' : ''}`} onClick={() => updateTrackAudio(activeTrackId, { highPassHz: hz })}>
+                    <button key={hz} className={`pill-btn ${activeTrack.audio.highPassHz === hz ? 'active' : ''}`} onClick={() => updateTrackAudio(activeTrackId, { highPassHz: hz }, true)}>
                       {hz === 0 ? 'Без HPF' : `${hz} Hz`}
                     </button>
                   ))}
@@ -258,7 +259,7 @@ export function FairlightPage() {
                     { id: 'broadcast', label: 'Эфир' },
                     { id: 'punchy', label: 'Панч' }
                   ] as Array<{ id: CompressorPreset; label: string }>).map((p) => (
-                    <button key={p.id} className={`btn btn-sm ${activeTrack.audio.compressorPreset === p.id ? 'btn-active' : ''}`} onClick={() => updateTrackAudio(activeTrackId, { compressorPreset: p.id })}>
+                    <button key={p.id} className={`btn btn-sm ${activeTrack.audio.compressorPreset === p.id ? 'btn-active' : ''}`} onClick={() => updateTrackAudio(activeTrackId, { compressorPreset: p.id }, true)}>
                       {p.label}
                     </button>
                   ))}
@@ -269,7 +270,7 @@ export function FairlightPage() {
                     { v: -16, label: '-16 LUFS' },
                     { v: -14, label: '-14 LUFS' }
                   ] as const).map((opt) => (
-                    <button key={String(opt.v)} className={`pill-btn ${activeTrack.audio.normalizeTargetLufs === opt.v ? 'active' : ''}`} onClick={() => updateTrackAudio(activeTrackId, { normalizeTargetLufs: opt.v })}>
+                    <button key={String(opt.v)} className={`pill-btn ${activeTrack.audio.normalizeTargetLufs === opt.v ? 'active' : ''}`} onClick={() => updateTrackAudio(activeTrackId, { normalizeTargetLufs: opt.v }, true)}>
                       {opt.label}
                     </button>
                   ))}

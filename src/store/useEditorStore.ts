@@ -224,7 +224,7 @@ interface EditorStore {
   hydrateCustomLuts: () => Promise<void>;
 
   addClipFromAsset: (assetId: string, preferredTrack?: TrackId | 'overlay', explicitStartTime?: number) => void;
-  addTrack: (kind: 'video' | 'audio' | 'title') => TrackId;
+  addTrack: (kind: 'video' | 'audio' | 'title', skipHistory?: boolean) => TrackId;
   removeTrack: (trackId: TrackId) => void;
   applyTransitionToAllCuts: (trackId: TrackId, type: TransitionType, duration: number) => void;
   addSfxClip: (sfxId: SfxPresetId, startTime?: number) => void;
@@ -261,7 +261,7 @@ interface EditorStore {
   trimClip: (clipId: string, edge: 'left' | 'right', deltaSec: number, commit?: boolean) => void;
   setClipSpeed: (clipId: string, speed: number) => void;
   setClipTransition: (clipId: string, side: 'in' | 'out', cfg: Partial<TransitionConfig>) => void;
-  setClipAudio: (clipId: string, patch: Partial<TimelineClip['audio']>) => void;
+  setClipAudio: (clipId: string, patch: Partial<TimelineClip['audio']>, commit?: boolean) => void;
 
   updateClipTransform: (clipId: string, patch: Partial<TransformState>, commit?: boolean) => void;
   updateClipAnimation: (clipId: string, patch: Partial<ClipAnimationConfig>, commit?: boolean) => void;
@@ -285,16 +285,17 @@ interface EditorStore {
     clipId: string,
     patch: Partial<TitleStyle>,
     applyToAll: boolean,
-    labelForToast?: string
+    labelForToast?: string,
+    commit?: boolean
   ) => void;
-  updateTrackAudio: (trackId: TrackId, patch: Partial<TrackAudioSettings>) => void;
+  updateTrackAudio: (trackId: TrackId, patch: Partial<TrackAudioSettings>, commit?: boolean) => void;
   toggleTrackHidden: (trackId: TrackId) => void;
   toggleTrackLocked: (trackId: TrackId) => void;
 
   applyAiEditPlan: (plan: AiEditPlan) => void;
 
   pushHistory: () => void;
-  undo: () => void;
+  undo: (notifyEmpty?: boolean) => void;
   redo: () => void;
   getTotalDuration: () => number;
   loadDemoProject: () => void;
@@ -649,6 +650,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 
   setProjectName: (projectName) => set({ projectName }),
   setAspectPreset: (aspectPreset) => {
+    if (aspectPreset !== get().aspectPreset) get().pushHistory();
     set({ aspectPreset, showSafeZone: false });
     persistAutosave(get());
   },
@@ -904,9 +906,12 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     });
   },
 
-  undo: () => {
+  undo: (notifyEmpty = false) => {
     const s = get();
-    if (s.historyPast.length === 0) return;
+    if (s.historyPast.length === 0) {
+      if (notifyEmpty) s.showToast(tr(s.lang, 'toastNothingToUndo'));
+      return;
+    }
     const prevEntry = s.historyPast[s.historyPast.length - 1];
     const prev = prevEntry.snap;
     const currentEntry: HistoryEntry = {
@@ -930,7 +935,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       historyPast: s.historyPast.slice(0, -1),
       historyFuture: [currentEntry, ...s.historyFuture.slice(0, MAX_HISTORY - 1)]
     });
-    s.showToast('Отменено последнее действие');
+    persistAutosave(get());
+    s.showToast(tr(s.lang, 'toastUndone'));
   },
 
   redo: () => {
@@ -959,10 +965,13 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       historyPast: [...s.historyPast.slice(-(MAX_HISTORY - 1)), currentEntry],
       historyFuture: s.historyFuture.slice(1)
     });
+    persistAutosave(get());
+    s.showToast(tr(s.lang, 'toastRedone'));
   },
 
-  addTrack: (kind) => {
+  addTrack: (kind, skipHistory = false) => {
     const s = get();
+    if (!skipHistory) s.pushHistory();
     const prefix = kind === 'video' ? 'V' : kind === 'audio' ? 'A' : 'T';
     const existingNums = Object.keys(s.tracks)
       .filter((k) => k.startsWith(prefix))
@@ -999,6 +1008,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       trackOrder: nextOrder,
       selectedTrackId: newId
     });
+    persistAutosave(get());
     s.showToast(`Добавлена дорожка ${newId}`);
     return newId;
   },
@@ -1046,7 +1056,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       const freeOverlay = overlayTracks.find(
         (id) => !s.tracks[id]?.locked && !s.clips.some((c) => c.trackId === id && s.currentTime >= c.startTime && s.currentTime < c.startTime + c.duration)
       );
-      targetTrack = freeOverlay || s.addTrack('video');
+      targetTrack = freeOverlay || s.addTrack('video', true);
     } else {
       targetTrack =
         preferredTrack ||
@@ -1802,10 +1812,12 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     persistAutosave(get());
   },
 
-  setClipAudio: (clipId, patch) => {
+  setClipAudio: (clipId, patch, commit = false) => {
+    if (commit) get().pushHistory();
     set((s) => ({
       clips: s.clips.map((c) => (c.id === clipId ? { ...c, audio: { ...c.audio, ...patch } } : c))
     }));
+    if (commit) persistAutosave(get());
   },
 
   updateClipTransform: (clipId, patch, commit = false) => {
@@ -2063,9 +2075,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     if (commit) persistAutosave(get());
   },
 
-  updateTitleStyleEverywhere: (clipId, patch, applyToAll, labelForToast) => {
+  updateTitleStyleEverywhere: (clipId, patch, applyToAll, labelForToast, commit = true) => {
     const s = get();
-    s.pushHistory();
+    if (commit) s.pushHistory();
     const { text: _ignore, ...stylePatch } = patch;
     set({
       clips: s.clips.map((c) => {
@@ -2077,7 +2089,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         };
       })
     });
-    persistAutosave(get());
+    if (commit) persistAutosave(get());
     if (labelForToast) {
       s.showToast(
         applyToAll
@@ -2087,7 +2099,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     }
   },
 
-  updateTrackAudio: (trackId, patch) => {
+  updateTrackAudio: (trackId, patch, commit = false) => {
+    if (commit) get().pushHistory();
     set((s) => ({
       tracks: {
         ...s.tracks,
@@ -2097,6 +2110,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         }
       }
     }));
+    if (commit) persistAutosave(get());
   },
 
   toggleTrackHidden: (trackId) => {

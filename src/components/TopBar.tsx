@@ -158,12 +158,28 @@ export function TopBar() {
           </button>
         </div>
 
-        <button className="btn btn-ghost btn-icon" onClick={undo} disabled={historyPast.length === 0} title={t('undoTitle')}>
-          <Undo2 size={14} />
-        </button>
-        <button className="btn btn-ghost btn-icon hide-mobile" onClick={redo} disabled={historyFuture.length === 0} title={t('redoTitle')}>
-          <Redo2 size={14} />
-        </button>
+        <div className="pill-group undo-group">
+          <button
+            type="button"
+            className="pill-btn undo-btn"
+            onClick={() => undo(true)}
+            disabled={historyPast.length === 0}
+            title={t('undoTitle')}
+            aria-label={t('undoTitle')}
+          >
+            <Undo2 size={14} />
+          </button>
+          <button
+            type="button"
+            className="pill-btn undo-btn"
+            onClick={redo}
+            disabled={historyFuture.length === 0}
+            title={t('redoTitle')}
+            aria-label={t('redoTitle')}
+          >
+            <Redo2 size={14} />
+          </button>
+        </div>
 
         <button
           type="button"
@@ -223,9 +239,9 @@ export function TopBar() {
       </div>
 
       <div className="top-group">
-        <button className="btn btn-sm" onClick={() => setGuideOpen(true)} title={t('guide')}>
+        <button className="btn btn-sm" onClick={() => setGuideOpen(true)} title={t('guide')} aria-label={t('guide')}>
           <BookOpen size={13} color="var(--cyan)" />
-          <span>{t('guide')}</span>
+          <span className="hide-mobile">{t('guide')}</span>
         </button>
 
         <button className="btn btn-sm" onClick={cycleLang} title={t('language')}>

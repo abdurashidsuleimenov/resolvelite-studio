@@ -60,11 +60,31 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const isTextEntryElement = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      if (target.isContentEditable) return true;
+      if (target.tagName === 'TEXTAREA') return true;
+      if (target.tagName === 'INPUT') {
+        const type = (target as HTMLInputElement).type.toLowerCase();
+        return !['range', 'checkbox', 'radio', 'button', 'color', 'file', 'submit', 'reset'].includes(type);
+      }
+      return false;
+    };
 
+    const onKeyDown = (e: KeyboardEvent) => {
       const s = useEditorStore.getState();
+
+      // Handle Undo/Redo by physical key code so it works on RU/KZ/UZ/EN layouts
+      // and even when focus is on a range slider, checkbox, or button.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+        if (isTextEntryElement(e.target)) return;
+        e.preventDefault();
+        if (e.code === 'KeyY' || e.shiftKey) s.redo();
+        else s.undo(true);
+        return;
+      }
+
+      if (isTextEntryElement(e.target) || (e.target as HTMLElement)?.tagName === 'SELECT') return;
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -84,7 +104,7 @@ export default function App() {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         s.setCurrentTime(s.currentTime + (e.shiftKey ? 1 : 1 / 30));
-      } else if (e.key.toLowerCase() === 'b') {
+      } else if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         s.splitClipAtPlayhead();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -93,11 +113,11 @@ export default function App() {
         } else {
           s.deleteSelectedClip();
         }
-      } else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey) {
+      } else if (e.code === 'KeyS' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         s.setSnapEnabled(!s.snapEnabled);
-      } else if (e.key.toLowerCase() === 'd' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      } else if (e.code === 'KeyD' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
         s.setGlobalBypassColor(!s.globalBypassColor);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyA') {
         e.preventDefault();
         if (s.activeFocus === 'media') {
           s.selectAllAssets();
@@ -108,31 +128,24 @@ export default function App() {
           const count = useEditorStore.getState().selectedClipIds.length;
           s.showToast(`${tr(s.lang, 'toastSelectedClips')} ${count}`);
         }
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+      } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyC') {
         e.preventDefault();
         s.copySelectedClips();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+      } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyV') {
         e.preventDefault();
         s.pasteClipsAtPlayhead();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+      } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD') {
         e.preventDefault();
         s.duplicateSelectedClip();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) s.redo();
-        else s.undo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        s.redo();
-      } else if (e.key === '+' || e.key === '=') {
+      } else if (e.key === '+' || e.key === '=' || e.code === 'Equal' || e.code === 'NumpadAdd') {
         s.setTimelineZoom(s.timelineZoom + 16);
-      } else if (e.key === '-') {
+      } else if (e.key === '-' || e.code === 'Minus' || e.code === 'NumpadSubtract') {
         s.setTimelineZoom(s.timelineZoom - 16);
-      } else if (e.key.toLowerCase() === 'k') {
+      } else if (e.code === 'KeyK' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         s.setIsPlaying(false);
-      } else if (e.key.toLowerCase() === 'l') {
+      } else if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         s.setIsPlaying(true);
-      } else if (e.key.toLowerCase() === 'j') {
+      } else if (e.code === 'KeyJ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         s.setIsPlaying(false);
         s.setCurrentTime(Math.max(0, s.currentTime - 1));
       }

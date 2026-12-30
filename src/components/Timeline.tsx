@@ -570,7 +570,7 @@ export function Timeline({ className = '' }: { className?: string }) {
                   ) : (
                     <button
                       className="st-kf-btn"
-                      onClick={(e) => { e.stopPropagation(); updateTrackAudio(tid, { muted: !tr.audio.muted }); }}
+                      onClick={(e) => { e.stopPropagation(); updateTrackAudio(tid, { muted: !tr.audio.muted }, true); }}
                       title={tr.audio.muted ? t('unmute') : t('mute')}
                     >
                       {tr.audio.muted ? <VolumeX size={12} color="var(--red)" /> : <Volume2 size={12} />}
@@ -839,6 +839,7 @@ export function Timeline({ className = '' }: { className?: string }) {
             defaultValue={0.45}
             format={(v) => `${v.toFixed(2)}s`}
             onChange={(v) => setClipTransition(popoverClip.id, 'in', { duration: v })}
+            recordHistory={false}
           />
           <button
             className="btn btn-sm btn-ai"
@@ -904,7 +905,7 @@ export function Timeline({ className = '' }: { className?: string }) {
                   <button
                     className="ctx-menu-item"
                     onClick={() => {
-                      setClipAudio(ctxClip.id, { muted: !ctxClip.audio.muted });
+                      setClipAudio(ctxClip.id, { muted: !ctxClip.audio.muted }, true);
                       setCtxMenu(null);
                     }}
                   >

@@ -186,7 +186,7 @@ export function EditInspector() {
               </div>
               <button
                 className={`btn btn-sm ${clip.audio.muted ? 'btn-danger' : 'btn-active'}`}
-                onClick={() => setClipAudio(clip.id, { muted: !clip.audio.muted })}
+                onClick={() => setClipAudio(clip.id, { muted: !clip.audio.muted }, true)}
               >
                 {clip.audio.muted ? t('audioMuted') : t('audioEnabled')}
               </button>

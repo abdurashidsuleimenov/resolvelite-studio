@@ -7,6 +7,9 @@ import {
   Repeat,
   Columns2,
   EyeOff,
+  Maximize2,
+  Minimize2,
+  X,
   PanelLeft,
   PanelRight
 } from 'lucide-react';
@@ -54,12 +57,15 @@ export function Viewer({
   onToggleLeft?: () => void;
   onToggleRight?: () => void;
 }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
   const titleCanvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<WebGLVideoRenderer | null>(null);
+  const nativeFsActiveRef = useRef(false);
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const dragStateRef = useRef<{
     active: boolean;
     mode: 'wipe' | 'move';
@@ -117,10 +123,62 @@ export function Viewer({
     return () => ro.disconnect();
   }, []);
 
+  const enterFullscreen = () => {
+    setIsFullscreen(true);
+    const el = wrapRef.current;
+    if (el && typeof el.requestFullscreen === 'function') {
+      el.requestFullscreen()
+        .then(() => {
+          nativeFsActiveRef.current = true;
+        })
+        .catch(() => {
+          nativeFsActiveRef.current = false;
+        });
+    }
+  };
+
+  const exitFullscreen = () => {
+    setIsFullscreen(false);
+    nativeFsActiveRef.current = false;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  const toggleFullscreen = () => {
+    if (isFullscreen) exitFullscreen();
+    else enterFullscreen();
+  };
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (nativeFsActiveRef.current && !document.fullscreenElement) {
+        nativeFsActiveRef.current = false;
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        exitFullscreen();
+      }
+    };
+    window.addEventListener('keydown', onEsc, true);
+    return () => window.removeEventListener('keydown', onEsc, true);
+  }, [isFullscreen]);
+
   let frameStyle: React.CSSProperties;
   if (stageSize.w > 0 && stageSize.h > 0) {
-    const availW = Math.max(120, stageSize.w - 24);
-    const availH = Math.max(120, stageSize.h - 24);
+    const pad = isFullscreen ? 8 : 24;
+    const availW = Math.max(120, stageSize.w - pad);
+    const availH = Math.max(120, stageSize.h - pad);
     const fitScale = Math.min(availW / dims.width, availH / dims.height);
     frameStyle = {
       width: Math.max(80, Math.floor(dims.width * fitScale)),
@@ -329,7 +387,10 @@ export function Viewer({
   };
 
   return (
-    <div className="viewer-wrap">
+    <div
+      ref={wrapRef}
+      className={`viewer-wrap ${aspectPreset === '9:16' ? 'viewer-portrait' : aspectPreset === '1:1' ? 'viewer-square' : ''} ${isFullscreen ? 'viewer-fullscreen' : ''}`}
+    >
       <div
         ref={stageRef}
         className="viewer-stage"
@@ -337,6 +398,17 @@ export function Viewer({
         onPointerUp={() => { dragStateRef.current = null; }}
         onPointerCancel={() => { dragStateRef.current = null; }}
       >
+        {isFullscreen && (
+          <button
+            type="button"
+            className="btn btn-icon fs-close-btn"
+            onClick={exitFullscreen}
+            title={t('exitFullscreenTitle')}
+            aria-label={t('exitFullscreenTitle')}
+          >
+            <X size={18} />
+          </button>
+        )}
         <div
           ref={frameRef}
           className="viewer-frame"
@@ -362,6 +434,21 @@ export function Viewer({
           )}
         </div>
       </div>
+
+      {isFullscreen && (
+        <div className="fs-scrubber-bar">
+          <input
+            type="range"
+            className="fs-scrubber"
+            min={0}
+            max={Math.max(0.1, totalDuration)}
+            step={0.02}
+            value={Math.min(currentTime, Math.max(0.1, totalDuration))}
+            onChange={(e) => setCurrentTime(parseFloat(e.target.value))}
+            aria-label="Timeline position"
+          />
+        </div>
+      )}
 
       <div className="transport-bar">
         <div className="top-group">
@@ -415,6 +502,15 @@ export function Viewer({
             <EyeOff size={13} />
           </button>
           <span className="timecode-dim hide-mobile">{proxyW}×{proxyH}</span>
+          <button
+            type="button"
+            className={`btn btn-sm btn-ghost ${isFullscreen ? 'btn-active' : ''}`}
+            onClick={toggleFullscreen}
+            title={isFullscreen ? t('exitFullscreenTitle') : t('fullscreenTitle')}
+            aria-label={isFullscreen ? t('exitFullscreenTitle') : t('fullscreenTitle')}
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
           {onToggleRight && (
             <button className="btn btn-ghost btn-icon hide-mobile" onClick={onToggleRight} title="Скрыть/показать настройки">
               <PanelRight size={14} />

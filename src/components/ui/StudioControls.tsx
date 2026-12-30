@@ -14,6 +14,7 @@ interface StudioSliderProps {
   onChange: (v: number) => void;
   keyframeActive?: boolean;
   onToggleKeyframe?: () => void;
+  recordHistory?: boolean;
 }
 
 /**
@@ -31,10 +32,22 @@ export function StudioSlider({
   format,
   onChange,
   keyframeActive,
-  onToggleKeyframe
+  onToggleKeyframe,
+  recordHistory = true
 }: StudioSliderProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
+
+  const commitHistoryOnce = () => {
+    if (recordHistory) useEditorStore.getState().pushHistory();
+  };
+
+  const resetToDefault = () => {
+    if (Math.abs(value - defaultValue) > 1e-6) {
+      commitHistoryOnce();
+    }
+    onChange(defaultValue);
+  };
 
   const ratio = Math.max(0, Math.min(1, (value - min) / Math.max(1e-6, max - min)));
   const zeroRatio = Math.max(0, Math.min(1, (0 - min) / Math.max(1e-6, max - min)));
@@ -59,13 +72,13 @@ export function StudioSlider({
       <div className="st-slider-top">
         <span
           className="st-slider-label"
-          onDoubleClick={() => onChange(defaultValue)}
+          onDoubleClick={resetToDefault}
           title="Двойной клик — сбросить"
         >
           {label}
         </span>
         <div className="st-slider-right">
-          <span className="st-slider-val" onDoubleClick={() => onChange(defaultValue)}>
+          <span className="st-slider-val" onDoubleClick={resetToDefault}>
             {display}
           </span>
           {onToggleKeyframe && (
@@ -84,6 +97,7 @@ export function StudioSlider({
         ref={trackRef}
         className="st-slider-track"
         onPointerDown={(e) => {
+          commitHistoryOnce();
           draggingRef.current = true;
           (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
           updateFromClientX(e.clientX);
@@ -94,7 +108,7 @@ export function StudioSlider({
         }}
         onPointerUp={() => { draggingRef.current = false; }}
         onPointerCancel={() => { draggingRef.current = false; }}
-        onDoubleClick={() => onChange(defaultValue)}
+        onDoubleClick={resetToDefault}
       >
         {bipolar && <div className="st-slider-zero" style={{ left: `${zeroRatio * 100}%` }} />}
         <div className="st-slider-fill" style={{ left: `${fillLeft}%`, width: `${fillWidth}%` }} />

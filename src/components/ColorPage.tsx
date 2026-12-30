@@ -115,6 +115,7 @@ function ColorWheelControl({
         ref={wrapRef}
         className="wheel-canvas-wrap"
         onPointerDown={(e) => {
+          useEditorStore.getState().pushHistory();
           draggingRef.current = true;
           (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
           applyPointer(e.clientX, e.clientY);
@@ -194,7 +195,7 @@ function CurvesEditor({ curves, onChange }: { curves: ColorCurves; onChange: (ne
             </button>
           ))}
         </div>
-        <button className="btn btn-sm" onClick={() => onChange(createDefaultCurves())}>
+        <button className="btn btn-sm" onClick={() => { useEditorStore.getState().pushHistory(); onChange(createDefaultCurves()); }}>
           <RotateCcw size={12} /> Сбросить кривые
         </button>
       </div>
@@ -204,6 +205,7 @@ function CurvesEditor({ curves, onChange }: { curves: ColorCurves; onChange: (ne
         viewBox="0 0 220 160"
         style={{ width: 260, height: 185, maxWidth: '100%', background: '#0c0e13', border: '1px solid var(--border)', borderRadius: 8, touchAction: 'none', cursor: 'crosshair' }}
         onPointerDown={(e) => {
+          useEditorStore.getState().pushHistory();
           const p = clientToNorm(e.clientX, e.clientY);
           const nearIdx = pts.findIndex((pt) => Math.hypot(pt.x - p.x, pt.y - p.y) < 0.08);
           if (nearIdx >= 0) dragIdxRef.current = nearIdx;

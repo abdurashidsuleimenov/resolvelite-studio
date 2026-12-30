@@ -451,7 +451,7 @@ export function AiPage() {
               <button className="btn btn-accent btn-sm" onClick={() => setActivePage('edit')}>
                 <PlayCircle size={13} /> {c.viewResultBtn} <ArrowRight size={13} />
               </button>
-              <button className="btn btn-sm" onClick={undo}>
+              <button className="btn btn-sm" onClick={() => undo(true)}>
                 <Undo2 size={12} /> {c.undoBtn}
               </button>
             </div>

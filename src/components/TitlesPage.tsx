@@ -183,6 +183,7 @@ export function TitlesPage() {
   const [micTranscript, setMicTranscript] = useState('');
   const micRecRef = useRef<{ stop: () => void } | null>(null);
   const voiceFileRef = useRef<HTMLInputElement>(null);
+  const textEditCommittedRef = useRef<string | null>(null);
 
   const titleClips = clips
     .filter((c) => c.trackId.startsWith('T') && c.titleStyle)
@@ -200,9 +201,9 @@ export function TitlesPage() {
 
   const activePresetId = activeTitle?.titleStyle?.presetId || '';
 
-  const applyStylePatch = (patch: Partial<TitleStyle>, toastLabel?: string) => {
+  const applyStylePatch = (patch: Partial<TitleStyle>, toastLabel?: string, commit = true) => {
     if (!activeTitle) return;
-    updateTitleStyleEverywhere(activeTitle.id, patch, syncAllStyle, toastLabel);
+    updateTitleStyleEverywhere(activeTitle.id, patch, syncAllStyle, toastLabel, commit);
   };
 
   const handleSelectFont = (family: string, weight: number, label: string) => {
@@ -453,7 +454,14 @@ export function TitlesPage() {
                       type="text"
                       className="st-input"
                       value={c.titleStyle?.text || ''}
-                      onChange={(e) => updateClipTitle(c.id, { text: e.target.value })}
+                      onChange={(e) => {
+                        const shouldCommit = textEditCommittedRef.current !== c.id;
+                        if (shouldCommit) textEditCommittedRef.current = c.id;
+                        updateClipTitle(c.id, { text: e.target.value }, shouldCommit);
+                      }}
+                      onBlur={() => {
+                        textEditCommittedRef.current = null;
+                      }}
                       onClick={(e) => e.stopPropagation()}
                       style={{ padding: '5px 7px', fontSize: 12, fontFamily: c.titleStyle?.fontFamily }}
                     />
@@ -713,7 +721,7 @@ export function TitlesPage() {
             </div>
 
             {!fitToTimeline && (
-              <StudioSlider label="Длительность (с)" value={secPerClip} min={0.6} max={5} step={0.1} defaultValue={1.6} format={(v) => `${v.toFixed(1)}s`} onChange={setSecPerClip} />
+              <StudioSlider label="Длительность (с)" value={secPerClip} min={0.6} max={5} step={0.1} defaultValue={1.6} format={(v) => `${v.toFixed(1)}s`} onChange={setSecPerClip} recordHistory={false} />
             )}
 
             <button
@@ -889,12 +897,12 @@ export function TitlesPage() {
                   <option value="none">Без анимации</option>
                 </select>
 
-                <StudioSlider label="Размер" value={activeTitle.titleStyle.fontSize} min={24} max={120} step={1} defaultValue={60} format={(v) => `${Math.round(v)}px`} onChange={(v) => applyStylePatch({ fontSize: Math.round(v) })} />
-                <StudioSlider label="Обводка" value={activeTitle.titleStyle.strokeWidth} min={0} max={14} step={1} defaultValue={4} format={(v) => `${Math.round(v)}px`} onChange={(v) => applyStylePatch({ strokeWidth: Math.round(v) })} />
+                <StudioSlider label="Размер" value={activeTitle.titleStyle.fontSize} min={24} max={120} step={1} defaultValue={60} format={(v) => `${Math.round(v)}px`} onChange={(v) => applyStylePatch({ fontSize: Math.round(v) }, undefined, false)} />
+                <StudioSlider label="Обводка" value={activeTitle.titleStyle.strokeWidth} min={0} max={14} step={1} defaultValue={4} format={(v) => `${Math.round(v)}px`} onChange={(v) => applyStylePatch({ strokeWidth: Math.round(v) }, undefined, false)} />
                 {activeBgMode === 'box' && (
                   <>
-                    <StudioSlider label="Плотность подложки" value={activeTitle.titleStyle.bgOpacity} min={0.1} max={1} step={0.05} defaultValue={0.68} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => applyStylePatch({ bgOpacity: v })} />
-                    <StudioSlider label="Скругление" value={activeTitle.titleStyle.borderRadius} min={0} max={36} step={1} defaultValue={14} format={(v) => `${Math.round(v)}px`} onChange={(v) => applyStylePatch({ borderRadius: Math.round(v) })} />
+                    <StudioSlider label="Плотность подложки" value={activeTitle.titleStyle.bgOpacity} min={0.1} max={1} step={0.05} defaultValue={0.68} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => applyStylePatch({ bgOpacity: v }, undefined, false)} />
+                    <StudioSlider label="Скругление" value={activeTitle.titleStyle.borderRadius} min={0} max={36} step={1} defaultValue={14} format={(v) => `${Math.round(v)}px`} onChange={(v) => applyStylePatch({ borderRadius: Math.round(v) }, undefined, false)} />
                   </>
                 )}
 
