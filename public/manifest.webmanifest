@@ -1,0 +1,19 @@
+{
+  "name": "ResolveLite Studio",
+  "short_name": "ResolveLite",
+  "description": "Лёгкий видеоредактор в стиле DaVinci Resolve Studio для слабых ПК и смартфонов",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121316",
+  "theme_color": "#141517",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
